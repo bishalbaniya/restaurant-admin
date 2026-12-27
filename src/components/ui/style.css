@@ -352,3 +352,137 @@ th {
 .floor-tabs button[aria-pressed="true"] {
   background: #e1efe6;
 }
+.platform {
+  max-width: 1120px;
+}
+.platform button,
+.platform summary {
+  cursor: pointer;
+}
+.platform button[aria-pressed="true"] {
+  background: #e5f0e9;
+  color: var(--green);
+}
+.platform summary {
+  font-weight: 550;
+  padding-block: 6px;
+}
+.platform button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.platform section,
+.platform form {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.platform details p {
+  font-size: 14px;
+  color: var(--muted);
+  padding-block: 6px;
+}
+.platform a:hover {
+  color: var(--ink);
+}
+.platform {
+  max-width: 1220px;
+  gap: 20px;
+}
+.platform header {
+  min-height: 54px;
+}
+.admin-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 17px;
+  line-height: 1.25;
+}
+.admin-brand::before {
+  content: "";
+  width: 26px;
+  height: 26px;
+  flex: none;
+  background: linear-gradient(
+    90deg,
+    #2456cd 44%,
+    transparent 44% 56%,
+    #2456cd 56%
+  );
+  border-radius: 7px;
+  mask: linear-gradient(#000 44%, transparent 44% 56%, #000 56%);
+}
+.platform .admin-login {
+  padding: clamp(22px, 4vw, 36px);
+  gap: 20px;
+  border-radius: 18px;
+  box-shadow: 0 12px 44px #2238560d;
+}
+.platform .admin-login h1 {
+  font-size: 27px;
+  margin-bottom: 4px;
+}
+.platform label,
+.platform summary {
+  font-size: 14px;
+  color: #394862;
+}
+.platform :is(input, select, textarea) {
+  border-color: #cfd7e5;
+  background: white;
+  color: var(--ink);
+  font-size: 16px;
+  margin-top: 5px;
+  min-width: 0;
+}
+.platform :focus-visible {
+  outline: 3px solid #94b7ff;
+  outline-offset: 2px;
+}
+.platform button {
+  min-height: 42px;
+  font-size: 14px;
+  font-weight: 550;
+}
+.platform button.bg-blue-700 {
+  background: #2555c5;
+  color: white;
+}
+.platform button.bg-blue-700:hover {
+  background: #193f9b;
+}
+.platform button[aria-pressed="true"] {
+  background: #1e304e;
+  color: white;
+}
+.platform button[aria-pressed="false"]:hover {
+  background: #eef3fd;
+}
+.platform .status-tag {
+  padding: 4px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  font-weight: 650;
+  background: #fff1d7;
+  color: #8e4c09;
+}
+.platform .status-tag[data-status="ACTIVE"] {
+  background: #dff4ef;
+  color: #126155;
+}
+.platform .status-tag[data-status="SUSPENDED"] {
+  background: #ffeaee;
+  color: #a12241;
+}
+.platform section,
+.platform form,
+.platform details {
+  border-color: var(--line);
+}
+.platform details {
+  padding-block: 10px;
+}
+.platform a {
+  color: #214eaf;
+}

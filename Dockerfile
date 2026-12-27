@@ -6,6 +6,7 @@ COPY index.html tsconfig.json vite.config.ts ./
 COPY src/ src/
 ARG VITE_API_ORIGIN
 ARG VITE_API_VERSION=2
+ARG VITE_RESTAURANT_ORIGIN
 ENV VITE_API_ORIGIN=${VITE_API_ORIGIN}
 RUN bun run check && bunx --bun vite build
 FROM nginx:1.28-alpine

@@ -15,11 +15,13 @@ type Detail =
 const client = new QueryClient({
   defaultOptions: { queries: { retry: false } },
 });
-const panel = "bg-white border border-emerald-950/10 rounded-xl p-5 grid gap-4";
+const staffOrigin =
+  import.meta.env.VITE_RESTAURANT_ORIGIN ||
+  (import.meta.env.DEV ? "http://127.0.0.1:5173" : "");
+const panel = "bg-white border border-slate-900/10 rounded-xl p-5 grid gap-4";
 const primary =
-  "rounded-lg bg-emerald-800 text-white px-4 py-3 disabled:opacity-50";
-const field =
-  "block w-full bg-white p-3 rounded-lg border border-emerald-950/25";
+  "rounded-lg bg-blue-700 text-white px-4 py-3 disabled:opacity-50";
+const field = "block w-full bg-white p-3 rounded-lg border border-slate-900/25";
 async function request<T>(
   path: string,
   body?: object,
@@ -33,7 +35,7 @@ async function request<T>(
   if (!res.ok)
     throw Error(
       res.status === 401
-        ? "Sign in again with a fresh code."
+        ? "Sign in with your administrator username and password."
         : res.status === 429
           ? "Too many attempts. Try again in a minute."
           : res.status === 409
@@ -65,22 +67,18 @@ function Input({
         required
         defaultValue={value}
         autoComplete={
-          name === "code"
-            ? "one-time-code"
-            : type === "password"
-              ? "new-password"
-              : "off"
+          label === "Username"
+            ? "username"
+            : label === "Password"
+              ? "current-password"
+              : type === "password"
+                ? "new-password"
+                : "off"
         }
         minLength={
           name === "password" && label.startsWith("Temporary") ? 12 : 1
         }
-        pattern={
-          name === "slug"
-            ? "[a-z0-9]+(-[a-z0-9]+)*"
-            : name === "code"
-              ? "[0-9]{6}"
-              : undefined
-        }
+        pattern={name === "slug" ? "[a-z0-9]+(-[a-z0-9]+)*" : undefined}
       />
     </label>
   );
@@ -168,9 +166,9 @@ function App() {
   );
   const p = detail.data?.profile;
   return (
-    <main className="shell workspace grid gap-5">
-      <header className="flex items-center justify-between">
-        <strong className="text-emerald-800">BARESTO · Platform</strong>
+    <main className="shell workspace grid gap-5 platform">
+      <header className="flex items-center justify-between border-b border-gray-200 pb-5">
+        <strong className="admin-brand">Restaurant administration</strong>
         {list.data && !expired && (
           <button
             disabled={save.isPending}
@@ -182,13 +180,12 @@ function App() {
       </header>
       {expired ? (
         <form
-          className={panel + " max-w-sm mx-auto w-full mt-12"}
+          className={panel + " admin-login max-w-sm mx-auto w-full mt-12"}
           onSubmit={submit("session")}
         >
-          <h1>Platform sign in</h1>
+          <h1>Admin sign in</h1>
           <Input name="username" label="Username" />
           <Input name="password" label="Password" type="password" />
-          <Input name="code" label="Authenticator code" />
           {save.error && message}
           <button className={primary} disabled={save.isPending}>
             Sign in
@@ -226,10 +223,8 @@ function App() {
               {activity.data && (
                 <details className={panel}>
                   <summary className="cursor-pointer">
-                    API and database checked{" "}
-                    {new Date(activity.data.usage.checked).toLocaleTimeString()}{" "}
-                    · {activity.data.usage.sessions} unexpired sessions across{" "}
-                    {activity.data.usage.employees} employees · Audit log
+                    Activity · {activity.data.usage.sessions} sessions ·{" "}
+                    {activity.data.usage.employees} staff
                   </summary>
                   {activity.data.events.map((e) => (
                     <p key={e.id} className="py-2 border-b border-gray-200">
@@ -244,18 +239,21 @@ function App() {
                   Activity unavailable. Retry
                 </button>
               )}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 overflow-hidden rounded-xl bg-white border border-gray-200">
                 {Object.entries(list.data.counts).map(([key, n]) => (
                   <button
                     key={key}
-                    className={panel + " text-left capitalize"}
+                    aria-pressed={
+                      status === (key === "total" ? "" : key.toUpperCase())
+                    }
+                    className="grid text-left capitalize p-5 gap-1 border-r border-gray-100"
                     onClick={() => {
                       filter(key === "total" ? "" : key.toUpperCase());
                       page(0);
                     }}
                   >
                     {key}
-                    <strong className="text-3xl">{n}</strong>
+                    <strong className="text-2xl">{n}</strong>
                   </button>
                 ))}
               </div>
@@ -278,40 +276,48 @@ function App() {
                   </button>
                 </form>
               )}
-              <div className="grid lg:grid-cols-2 gap-5 items-start">
+              <div
+                className={
+                  id
+                    ? "grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-5 items-start"
+                    : "grid gap-5"
+                }
+              >
                 <section className={panel}>
-                  <input
-                    aria-label="Find restaurants"
-                    className={field}
-                    placeholder="Search name or identifier"
-                    value={q}
-                    maxLength={100}
-                    onChange={(e) => {
-                      search(e.target.value);
-                      page(0);
-                    }}
-                  />
-                  <select
-                    className={field}
-                    aria-label="Status"
-                    value={status}
-                    onChange={(e) => {
-                      filter(e.target.value);
-                      page(0);
-                    }}
-                  >
-                    <option value="">All statuses</option>
-                    {["ACTIVE", "PENDING", "SUSPENDED"].map((x) => (
-                      <option key={x}>{x}</option>
-                    ))}
-                  </select>
+                  <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_9rem]">
+                    <input
+                      aria-label="Find restaurants"
+                      className={field}
+                      placeholder="Search name or identifier"
+                      value={q}
+                      maxLength={100}
+                      onChange={(e) => {
+                        search(e.target.value);
+                        page(0);
+                      }}
+                    />
+                    <select
+                      className={field}
+                      aria-label="Status"
+                      value={status}
+                      onChange={(e) => {
+                        filter(e.target.value);
+                        page(0);
+                      }}
+                    >
+                      <option value="">All statuses</option>
+                      {["ACTIVE", "PENDING", "SUSPENDED"].map((x) => (
+                        <option key={x}>{x}</option>
+                      ))}
+                    </select>
+                  </div>
                   {!list.data.rows.length && <p>No matching restaurants</p>}
                   {list.data.rows.map((r) => (
                     <button
                       key={r.id}
                       className={
-                        "text-left border-b border-gray-200 p-3 " +
-                        (id === r.id ? "bg-emerald-50" : "")
+                        "grid gap-1 text-left border-b border-gray-200 py-3 px-2 rounded-lg hover:bg-gray-50 " +
+                        (id === r.id ? "bg-blue-50" : "")
                       }
                       onClick={() => {
                         select(r.id);
@@ -319,9 +325,15 @@ function App() {
                         save.reset();
                       }}
                     >
-                      <strong>{r.name}</strong> · {r.status}
-                      <br />
-                      {r.slug} · {r.branches} branches · {r.staff} staff
+                      <span className="flex items-center justify-between gap-3">
+                        <strong>{r.name}</strong>
+                        <span className="status-tag" data-status={r.status}>
+                          {r.status}
+                        </span>
+                      </span>
+                      <span className="text-sm text-gray-600">
+                        {r.slug} · {r.branches} branches · {r.staff} staff
+                      </span>
                     </button>
                   ))}
                   <div className="flex justify-between">
@@ -341,7 +353,27 @@ function App() {
                 </section>
                 {p && detail.data && (
                   <section className={panel} key={id}>
-                    <h2 className="text-2xl">{p.name}</h2>
+                    <div className="flex items-center justify-between gap-3">
+                      <h2 className="text-2xl">{p.name}</h2>
+                      <button
+                        onClick={() => {
+                          select("");
+                          choose("");
+                        }}
+                      >
+                        Close
+                      </button>
+                    </div>
+                    {staffOrigin && (
+                      <a
+                        className="text-blue-700 underline underline-offset-4"
+                        target="_blank"
+                        rel="noreferrer"
+                        href={staffOrigin}
+                      >
+                        Open staff sign-in
+                      </a>
+                    )}
                     <p>
                       {p.slug} · {p.status} ·{" "}
                       {p.setup ? "Setup complete" : "Setup pending"}
@@ -351,16 +383,22 @@ function App() {
                         .filter(Boolean)
                         .join(" · ")}
                     </p>
-                    <strong>Branches</strong>
-                    {detail.data.branches.map((b) => (
-                      <p key={b.id}>{b.name}</p>
-                    ))}
-                    <strong>Staff</strong>
-                    {detail.data.staff.map((s) => (
-                      <p key={s.id}>
-                        {s.username} · {s.role} · {s.branch || "All branches"}
-                      </p>
-                    ))}
+                    <details>
+                      <summary>
+                        Branches · {detail.data.branches.length}
+                      </summary>
+                      {detail.data.branches.map((b) => (
+                        <p key={b.id}>{b.name}</p>
+                      ))}
+                    </details>
+                    <details>
+                      <summary>Staff · {detail.data.staff.length}</summary>
+                      {detail.data.staff.map((s) => (
+                        <p key={s.id}>
+                          {s.username} · {s.role} · {s.branch || "All branches"}
+                        </p>
+                      ))}
+                    </details>
                     <select
                       aria-label="Manage restaurant"
                       className={field}
