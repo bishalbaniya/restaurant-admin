@@ -15,9 +15,20 @@ type Detail =
 const client = new QueryClient({
   defaultOptions: { queries: { retry: false } },
 });
-const staffOrigin =
+const configuredStaffOrigin =
   import.meta.env.VITE_RESTAURANT_ORIGIN ||
   (import.meta.env.DEV ? "http://127.0.0.1:5173" : "");
+const staffOrigin = (() => {
+  if (!import.meta.env.DEV || !configuredStaffOrigin)
+    return configuredStaffOrigin;
+  const url = new URL(configuredStaffOrigin);
+  if (
+    ["localhost", "127.0.0.1"].includes(url.hostname) &&
+    !["localhost", "127.0.0.1"].includes(location.hostname)
+  )
+    url.hostname = location.hostname;
+  return url.origin;
+})();
 const panel = "bg-white border border-slate-900/10 rounded-xl p-5 grid gap-4";
 const primary =
   "rounded-lg bg-blue-700 text-white px-4 py-3 disabled:opacity-50";
